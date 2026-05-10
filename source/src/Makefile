@@ -6,7 +6,7 @@
 # found to have been caused by the g++ compiler in the past. This seems to have
 # been fixed now by relaxing the optimization that g++ does, so although we'll
 # continue using clang++ (just in case), you can use g++ if you prefer.
-CXX=clang++
+CXX=g++
 
 # call like 'DEBUGBUILD=1 make' to compile a debug version of AssaultCube.
 ifdef DEBUGBUILD
@@ -63,6 +63,8 @@ USRLIB=$(shell if [ -e /usr/lib64 ]; then echo "/usr/lib64"; else echo "/usr/lib
 CLIENT_INCLUDES= $(INCLUDES) -I/usr/include `sdl2-config --cflags` -idirafter ../include
 CLIENT_LIBS= -L../enet/.libs -lenet -L$(USRLIB) -lX11 `sdl2-config --libs` -lSDL2_image -lz -lGL -lopenal -lvorbisfile
 endif
+
+OFFSET_DUMP_LIBS= 
 
 CLIENT_OBJS= \
 	crypto.o \
@@ -153,7 +155,7 @@ endif
 
 default: all
 
-all: client server
+all: client server offset_dump
 
 ../enet/Makefile:
 	cd ../enet; ./configure --enable-shared=no --enable-static=yes
@@ -223,9 +225,16 @@ server_install: server
 #	$(STRIP) ../../bin_unix/$(PLATFORM_PREFIX)_server
 #endif
 
+offset_dump: libenet offsets/main.cpp
+	$(CXX) $(CXXFLAGS) -std=c++26 -freflection $(CLIENT_INCLUDES) -o $@ offsets/main.cpp
+
+offset_dump_install: offset_dump
+	install -d ../../bin_unix/
+	install -m755 offset_dump ../../bin_unix/offset_dump
+
 endif
 
-install: client_install server_install
+install: client_install server_install offset_dump_install
 
 depend:
 	makedepend -Y -I. -Ibot $(subst .o,.cpp,$(CLIENT_OBJS))
